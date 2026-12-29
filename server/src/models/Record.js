@@ -8,6 +8,7 @@ const recordSchema = new mongoose.Schema(
     fullName: { type: String, required: true, trim: true },
     gender: { type: String, required: true, trim: true },
     dateOfOccurrence: { type: Date, required: true },
+    timeOfOccurrence: { type: String, trim: true, default: "" },
     fatherName: { type: String, trim: true, default: "" },
     motherName: { type: String, trim: true, default: "" },
     placeOfOccurrence: { type: String, required: true, trim: true },

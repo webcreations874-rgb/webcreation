@@ -1,4 +1,5 @@
 import { body, param } from "express-validator";
+import { isValidTimeInput } from "../utils/timeUtils.js";
 
 const text = (field, label) =>
   body(field).trim().notEmpty().withMessage(`${label} is required.`);
@@ -36,6 +37,7 @@ export const recordValidation = [
   text("fullName", "Full name"),
   text("gender", "Gender"),
   body("dateOfOccurrence").custom(isValidDate).withMessage("Enter a valid date of death (dd/mm/yyyy)."),
+  body("timeOfOccurrence").optional({ values: "falsy" }).custom(isValidTimeInput).withMessage("Enter a valid time of death (hh:mm AM/PM)."),
   text("placeOfOccurrence", "Place of death"),
   body("registrationDate").custom(isValidDate).withMessage("Enter a valid registration date (dd/mm/yyyy)."),
   text("registrationUnitName", "Registration unit name"),

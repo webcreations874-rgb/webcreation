@@ -14,6 +14,7 @@ import { FaExternalLinkAlt, FaUserShield, FaUsers } from "react-icons/fa";
 import { MdDarkMode } from "react-icons/md";
 
 import api from "../../services/api";
+import { formatTime12h } from "../../utils/dateUtils";
 import azadiLogo from "../../assets/images/logos/azadi_logo_light-min.png";
 import crsLogo from "../../assets/images/logos/crs-logo-light.png";
 import crsLogoMobile from "../../assets/images/logos/crs-logo-lightbg.png";
@@ -40,7 +41,7 @@ const publicFields = [
   ["Registration Unit Code", "registrationUnitCode"]
 ];
 
-function formatValue(value, field) {
+function formatValue(value, field, record) {
   if (value === null || value === undefined || value === "") {
     return "—";
   }
@@ -49,14 +50,24 @@ function formatValue(value, field) {
     field.toLowerCase().includes("date") ||
     field === "dateOfOccurrence"
   ) {
+    let formattedDate = null;
+
     if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      return value.split("-").reverse().join("-");
+      formattedDate = value.split("-").reverse().join("-");
+    } else {
+      const date = new Date(value);
+
+      if (!Number.isNaN(date.getTime())) {
+        formattedDate = date.toLocaleDateString("en-GB").replaceAll("/", "-");
+      }
     }
 
-    const date = new Date(value);
-
-    if (!Number.isNaN(date.getTime())) {
-      return date.toLocaleDateString("en-GB").replaceAll("/", "-");
+    if (formattedDate) {
+      if (field === "dateOfOccurrence" && record?.timeOfOccurrence) {
+        const formattedTime = formatTime12h(record.timeOfOccurrence);
+        return formattedTime ? `${formattedDate} ${formattedTime}` : formattedDate;
+      }
+      return formattedDate;
     }
   }
 
@@ -483,7 +494,7 @@ export default function VerifyRecord() {
                         <dt>{label}</dt>
 
                         <dd>
-                          {formatValue(value, field)}
+                          {formatValue(value, field, visibleResult.record)}
                         </dd>
                       </div>
                     );

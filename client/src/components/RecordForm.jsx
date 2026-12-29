@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from "react";
-import { FiCalendar } from "react-icons/fi";
-import { toDDMMYYYY, toISODate, toPickerDate } from "../utils/dateUtils";
+import { FiCalendar, FiClock } from "react-icons/fi";
+import { formatTime12h, toDDMMYYYY, toISODate, toPickerDate, toPickerTime } from "../utils/dateUtils";
 
 const initial = {
   registrationNumber: "", recordType: "", registrationDate: "", registrationUnitName: "", registrationUnitCode: "",
-  issuingOrganization: "", fullName: "", gender: "", dateOfOccurrence: "", fatherName: "", motherName: "",
+  issuingOrganization: "", fullName: "", gender: "", dateOfOccurrence: "", timeOfOccurrence: "", fatherName: "", motherName: "",
   placeOfOccurrence: "", institutionName: "", district: "", state: "", country: "", remarks: "", supportingDocumentReference: ""
 };
 
@@ -18,6 +18,7 @@ const fieldLabels = {
   fullName: "Full name",
   gender: "Gender",
   dateOfOccurrence: "Date of death",
+  timeOfOccurrence: "Time of death",
   fatherName: "Father's name",
   motherName: "Mother's name",
   placeOfOccurrence: "Place of death",
@@ -47,6 +48,7 @@ const groups = [
       ["fullName", "Full name", true, "text", "Enter full name"],
       ["gender", "Gender", true, "select", "Select gender"],
       ["dateOfOccurrence", "Date of death", true, "date", "dd/mm/yyyy"],
+      ["timeOfOccurrence", "Time of death", false, "time", "hh:mm AM/PM"],
       ["fatherName", "Father's name", false, "text", "Enter father's name"],
       ["motherName", "Mother's name", false, "text", "Enter mother's name"]
     ]
@@ -165,12 +167,74 @@ function DateInput({ id, name, value, onChange, required, placeholder = "dd/mm/y
   );
 }
 
+function TimeInput({ id, name, value, onChange, required, placeholder = "hh:mm AM/PM" }) {
+  const hiddenTimeRef = useRef(null);
+
+  const handleClockClick = () => {
+    if (hiddenTimeRef.current) {
+      if (typeof hiddenTimeRef.current.showPicker === "function") {
+        hiddenTimeRef.current.showPicker();
+      } else {
+        hiddenTimeRef.current.focus();
+      }
+    }
+  };
+
+  const handlePickerChange = (e) => {
+    const timeVal = e.target.value;
+    if (timeVal) {
+      onChange(formatTime12h(timeVal));
+    }
+  };
+
+  return (
+    <div className="input-group">
+      <input
+        type="text"
+        id={id}
+        name={name}
+        className="form-control"
+        placeholder={placeholder}
+        required={Boolean(required)}
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={(e) => {
+          const formatted = formatTime12h(e.target.value);
+          if (formatted !== e.target.value) onChange(formatted);
+        }}
+        pattern="^(\d{1,2}:\d{2}\s*(AM|PM|am|pm)|\d{1,2}:\d{2}(:\d{2})?)$"
+        title="Enter time in hh:mm AM/PM format (e.g. 12:42 AM)"
+      />
+      <button
+        type="button"
+        className="btn btn-outline-secondary d-flex align-items-center justify-content-center px-3"
+        style={{ borderColor: "#dce2e9", color: "#506176" }}
+        onClick={handleClockClick}
+        title="Choose time"
+        tabIndex={-1}
+      >
+        <FiClock size={15} />
+      </button>
+      <input
+        ref={hiddenTimeRef}
+        type="time"
+        tabIndex={-1}
+        aria-hidden="true"
+        style={{ position: "absolute", opacity: 0, width: 0, height: 0, pointerEvents: "none" }}
+        value={toPickerTime(value)}
+        onChange={handlePickerChange}
+      />
+    </div>
+  );
+}
+
 export default function RecordForm({ initialValues, onSubmit, submitLabel = "Save record", busy = false }) {
   const [values, setValues] = useState(() => ({
     ...initial,
     ...initialValues,
     registrationDate: toDDMMYYYY(initialValues?.registrationDate),
-    dateOfOccurrence: toDDMMYYYY(initialValues?.dateOfOccurrence)
+    dateOfOccurrence: toDDMMYYYY(initialValues?.dateOfOccurrence),
+    timeOfOccurrence: formatTime12h(initialValues?.timeOfOccurrence)
   }));
   const [preview, setPreview] = useState(false);
 
@@ -186,6 +250,18 @@ export default function RecordForm({ initialValues, onSubmit, submitLabel = "Sav
           name={field}
           required={required}
           placeholder={placeholder || "dd/mm/yyyy"}
+          value={values[field] ?? ""}
+          onChange={(val) => update(field, val)}
+        />
+      );
+    }
+    if (type === "time") {
+      return (
+        <TimeInput
+          id={field}
+          name={field}
+          required={required}
+          placeholder={placeholder || "hh:mm AM/PM"}
           value={values[field] ?? ""}
           onChange={(val) => update(field, val)}
         />
@@ -222,14 +298,18 @@ export default function RecordForm({ initialValues, onSubmit, submitLabel = "Sav
     );
   }
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    const payload = {
+  function buildPayload() {
+    return {
       ...values,
       registrationDate: toISODate(values.registrationDate),
-      dateOfOccurrence: toISODate(values.dateOfOccurrence)
+      dateOfOccurrence: toISODate(values.dateOfOccurrence),
+      timeOfOccurrence: formatTime12h(values.timeOfOccurrence)
     };
-    onSubmit(payload);
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    onSubmit(buildPayload());
   }
 
   return (
@@ -293,12 +373,7 @@ export default function RecordForm({ initialValues, onSubmit, submitLabel = "Sav
                   disabled={busy}
                   onClick={() => {
                     setPreview(false);
-                    const payload = {
-                      ...values,
-                      registrationDate: toISODate(values.registrationDate),
-                      dateOfOccurrence: toISODate(values.dateOfOccurrence)
-                    };
-                    onSubmit(payload);
+                    onSubmit(buildPayload());
                   }}
                 >
                   {submitLabel}

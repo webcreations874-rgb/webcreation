@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import StatusBadge from "../../components/StatusBadge";
 import RecordForm from "../../components/RecordForm";
 import api, { errorMessage, saveFile } from "../../services/api";
-import { formatDateDDMMYYYY } from "../../utils/dateUtils";
+import { formatDateDDMMYYYY, formatTime12h } from "../../utils/dateUtils";
 
 const details = [
   ["Registration number", "registrationNumber"], ["Record type", "recordType"], ["Full name", "fullName"],
@@ -19,7 +19,12 @@ const details = [
 function showValue(record, key) {
   const value = record[key];
   if (!value) return "—";
-  return (key.toLowerCase().includes("date") || key === "dateOfOccurrence")
+  if (key === "dateOfOccurrence") {
+    const formattedDate = formatDateDDMMYYYY(value);
+    const formattedTime = formatTime12h(record.timeOfOccurrence);
+    return formattedTime ? `${formattedDate} ${formattedTime}` : formattedDate;
+  }
+  return key.toLowerCase().includes("date")
     ? formatDateDDMMYYYY(value)
     : value;
 }
@@ -99,7 +104,7 @@ export default function RecordDetails() {
           {!editing && <button className="btn btn-outline-primary" onClick={() => download("pdf")}>QR PDF</button>}
         </div>
       </div>
-      {editing ? <RecordForm initialValues={{ ...record, dateOfOccurrence: formatDateDDMMYYYY(record.dateOfOccurrence), registrationDate: formatDateDDMMYYYY(record.registrationDate) }} onSubmit={update} submitLabel="Save changes" busy={busy} /> : <>
+      {editing ? <RecordForm initialValues={{ ...record, dateOfOccurrence: formatDateDDMMYYYY(record.dateOfOccurrence), timeOfOccurrence: formatTime12h(record.timeOfOccurrence), registrationDate: formatDateDDMMYYYY(record.registrationDate) }} onSubmit={update} submitLabel="Save changes" busy={busy} /> : <>
         <div className="record-detail-grid">
           <section className="panel">
             <div className="d-flex justify-content-between align-items-center mb-3"><h2 className="panel-title">Registration information</h2><StatusBadge status={record.status} /></div>

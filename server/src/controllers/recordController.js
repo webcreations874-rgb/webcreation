@@ -4,9 +4,10 @@ import AuditLog from "../models/AuditLog.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { generateVerificationId } from "../utils/generateVerificationId.js";
 import { generateQrDataUrl, getVerificationUrl } from "../services/qrService.js";
+import { normalizeTimeInput } from "../utils/timeUtils.js";
 
 const editableFields = [
-  "registrationNumber", "recordType", "fullName", "gender", "dateOfOccurrence", "fatherName", "motherName",
+  "registrationNumber", "recordType", "fullName", "gender", "dateOfOccurrence", "timeOfOccurrence", "fatherName", "motherName",
   "placeOfOccurrence", "institutionName", "district", "state", "country", "registrationDate",
   "registrationUnitName", "registrationUnitCode", "issuingOrganization", "remarks", "supportingDocumentReference"
 ];
@@ -38,6 +39,9 @@ export const createRecord = asyncHandler(async (req, res) => {
   }
   if (values.dateOfOccurrence !== undefined) {
     values.dateOfOccurrence = parseDateInput(values.dateOfOccurrence);
+  }
+  if (values.timeOfOccurrence !== undefined) {
+    values.timeOfOccurrence = normalizeTimeInput(values.timeOfOccurrence) ?? "";
   }
   const record = await Record.create({
     ...values,
@@ -95,6 +99,9 @@ export const updateRecord = asyncHandler(async (req, res) => {
   }
   if (values.dateOfOccurrence !== undefined) {
     values.dateOfOccurrence = parseDateInput(values.dateOfOccurrence);
+  }
+  if (values.timeOfOccurrence !== undefined) {
+    values.timeOfOccurrence = normalizeTimeInput(values.timeOfOccurrence) ?? "";
   }
   values.updatedBy = req.admin.id;
   const record = await Record.findByIdAndUpdate(req.params.id, values, {
